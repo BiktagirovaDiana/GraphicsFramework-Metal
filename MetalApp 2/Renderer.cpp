@@ -11,14 +11,12 @@
 #include "Renderer.hpp"
 #include <iostream>
 
-Renderer::Renderer(MTL::Device* device, Controller* controller) :  device(device), controller(controller), location(device), parser(device), anchor(device)
+Renderer::Renderer(MTL::Device* device, Controller* controller) : device(device), scene(controller, device)
 {
     commandQueue = device->newCommandQueue(); //очередь буффер команд из GPU
     CreateRenderPipeline();
     CreateDepth();
     
-    CreateModel("Location", location, locationMaterial);
-    CreateModel("model", anchor, anchorMaterial);
 }
 Renderer::~Renderer()
 {
@@ -27,25 +25,8 @@ Renderer::~Renderer()
     depthStencilState->release();
 }
 
-void Renderer::CreateModel(std::string NameModel, Geometry& model, Material& material)
-{
-    parser.OpenModelOBJ(NameModel, &model, &material);
-};
 
-void Renderer::UpdateMatrices(CA::MetalDrawable* drawable)
-{
-    MTL::Texture* drawableTexture = drawable->texture();
-    viewMatrix = matrix.ViewMatrix(cameraPosition, cameraTarget, cameraUp);
-    projectionMatrix = matrix.ProjectionMatrix(static_cast<int>(drawableTexture->width()), static_cast<int>(drawableTexture->height()),60, 0.001f, 50.0f);
-}
 
-void Renderer::UpdateDeltaTime()
-{
-    auto currentTime = std::chrono::steady_clock::now();
-
-    deltaTime = std::chrono::duration<float>(currentTime - lastFrameTime).count();
-    lastFrameTime = currentTime;
-}
 void Renderer::Draw(CA::MetalDrawable* drawable)
 {
     if (drawable == nullptr)
@@ -65,113 +46,16 @@ void Renderer::Draw(CA::MetalDrawable* drawable)
     MTL::RenderCommandEncoder* encoder = cmdBuf->renderCommandEncoder(renderPassDescriptor);
     encoder->setRenderPipelineState(pipelineState);
     encoder->setDepthStencilState(depthStencilState);
-    UpdateDeltaTime();
     
-    UpdateCamera(deltaTime);
-    UpdateMatrices(drawable);
-    
-    matrix_float4x4 matrix1 = matrix.MakeTranslation(0.0f, 0.0f, 0.0f);
-    matrix_float4x4 matrix2 = matrix.MakeTranslation(5.0f, 0.0f, 0.0f);
-    
-    DrawModel(encoder, location, matrix1, locationMaterial);
-    DrawModel(encoder, anchor, matrix2, anchorMaterial);
-    
-    
+    scene.Draw(encoder, drawable);
     encoder->endEncoding();
     cmdBuf->presentDrawable(drawable); //вывод на экран
     cmdBuf->commit(); //отправка буффера команд в очередь из буфферов команд (CommandQueue)
     
     renderPassDescriptor->release(); //свобода
-    
-    
-}
-void Renderer::UpdateCamera(float deltaTime)
-{
-    if (!controller)
-    {
-        return;
-    }
-
-        float cameraSpeed = 3.0f * deltaTime;
-
-        simd::float3 forward = simd::normalize(cameraTarget - cameraPosition);
-
-        simd::float3 right = simd::normalize(simd::cross(forward, cameraUp));
-
-        simd::float3 movement = {0.0f, 0.0f, 0.0f};
-
-    if (controller->IsKeyDown(Key::W))
-    {
-        movement += forward;
-    }
-            
-
-    if (controller->IsKeyDown(Key::S))
-    {
-        movement -= forward;
-    }
-            
-
-    if (controller->IsKeyDown(Key::A))
-    {
-        movement -= right;
-    }
-           
-
-    if (controller->IsKeyDown(Key::D))
-    {
-        movement += right;
-    }
-            
-
-    if (controller->IsKeyDown(Key::Space))
-    {
-        movement += cameraUp;
-    }
-           
-
-    if (controller->IsKeyDown(Key::Shift))
-    {
-        movement -= cameraUp;
-    }
-            
-    cameraPosition += movement * cameraSpeed;
-    cameraTarget += movement * cameraSpeed;
-}
-
-void Renderer::DrawModel(MTL::RenderCommandEncoder* encoder, Geometry& model, matrix_float4x4& modelMatrix, Material& material)
-{
-    //modelMatrix = matrix.MakeRotation(0.0f, 0.0f, 0.0f);
-    encoder -> setVertexBytes(&modelMatrix, sizeof(modelMatrix), 1);
-    encoder -> setVertexBytes(&viewMatrix, sizeof(viewMatrix), 2);
-    encoder -> setVertexBytes(&projectionMatrix, sizeof(projectionMatrix), 3);
-    encoder -> setVertexBuffer(model.GetModelBufferVertex(), 0 ,0);
-    encoder -> setVertexBuffer(model.GetModelBufferNormal(), 0, 4);
-    encoder -> setVertexBuffer(model.GetModelBufferIndexVertex(), 0, 5);
-    encoder -> setVertexBuffer(model.GetModelBufferIndexNormal(), 0, 6);
-    encoder -> setVertexBuffer(model.GetModelBufferUV(), 0, 7);
-    encoder -> setVertexBuffer(model.GetModelBufferIndexUV(), 0, 8);
-
-    Texture* texture = model.GetTexture();
-    if (!texture || !texture->GetTexture() || !texture->GetSampler())
-    {
-        return;
-    }
-
-    encoder->setFragmentTexture(texture->GetTexture(), 0);
-    encoder->setFragmentSamplerState(texture->GetSampler(), 0);
-    texture = nullptr;
-    
-    simd::float3 lightDirection = simd::normalize(simd::float3{0.55f, 0.5f, 0.5f});
-    
-    encoder->setFragmentBytes(&cameraPosition, sizeof(cameraPosition), 0);
-    encoder->setFragmentBytes(&lightDirection, sizeof(lightDirection), 1);
-    MaterialData data = material.GetData();
-    encoder->setFragmentBytes(&data,sizeof(data),2);
-    
-    encoder->drawPrimitives(MTL::PrimitiveTypeTriangle, static_cast<NS::UInteger>(0),static_cast<NS::UInteger>(model.GetModelIndexVertex().size()));
 
 }
+
 
 void Renderer::CreateDepth()
 {

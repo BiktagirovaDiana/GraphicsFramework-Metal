@@ -5,6 +5,7 @@
 //  Created by Macbook on 04.10.2026.
 //
 
+#pragma once
 #include "Metal/Metal.hpp"
 #include <simd/simd.h>
 #include <cmath>
