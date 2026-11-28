@@ -172,20 +172,19 @@ void Parser::OpenModelOBJ(std::string nameFileModel, Geometry* geometry, Materia
         OpenModelMTL(nameFileMTL, material, geometry);
     }
 
-
-    geometry->SetModelVertex(modelVertex);
-    geometry->SetModelIndexVertex(modelIndexVertex);
+    geometry->data.IndexVertex = modelIndexVertex;
+    geometry->data.Vertex = modelVertex;
     if(modelNormal.empty())
     {
         geometry->CreateNormal();
     }
-    else
-    {
-        geometry->SetModelNormal(modelNormal);
-        geometry->SetModelIndexNormal(modelIndexNormal);
-    }
-    geometry->SetModelUV(modelUV);
-    geometry->SetModelIndexUV(modelIndexUV);
+    geometry->data.Normal = modelNormal;
+    geometry->data.IndexNormal = modelIndexNormal;
+    geometry->data.UV = modelUV;
+    geometry->data.IndexUV = modelIndexUV;
+    
+    geometry->SetBuffer();
+    //geometry->SetData(modelVertex, modelNormal, modelUV, modelIndexVertex, modelIndexNormal, modelIndexUV);
 }
 void Parser::OpenModelMTL(std::string nameFileModel, Material* material, Geometry* geometry)
 {

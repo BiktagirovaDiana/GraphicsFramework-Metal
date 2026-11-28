@@ -14,58 +14,124 @@ Geometry::Geometry(MTL::Device* device) : device(device)
 
 Geometry::~Geometry()
 {
-    if(modelBufferVertex)
+    if(buffer.Vertex)
     {
-        modelBufferVertex->release();
+        buffer.Vertex->release();
     }
-    if(modelBufferNormal)
+    if(buffer.Normal)
     {
-        modelBufferNormal->release();
+        buffer.Normal->release();
     }
-    if(modelBufferUV)
+    if(buffer.UV)
     {
         
-        modelBufferUV->release();
+        buffer.UV->release();
     }
-    if(modelBufferIndexVertex)
+    if(buffer.IndexVertex)
     {
-        modelBufferIndexVertex->release();
+        buffer.IndexVertex->release();
     }
-    if(modelBufferIndexNormal)
+    if(buffer.IndexNormal)
     {
-        modelBufferIndexNormal->release();
+        buffer.IndexNormal->release();
     }
     
-    if(modelBufferIndexUV)
+    if(buffer.IndexUV)
     {
-        modelBufferIndexUV->release();
+        buffer.IndexUV->release();
     }
-    if(!modelVertex.empty())
+    
+    if(!data.Vertex.empty())
     {
-        modelVertex.clear();
+        data.Vertex.clear();
     }
-    if(!modelNormal.empty())
+    if(!data.Normal.empty())
     {
-        modelNormal.clear();
+        data.Normal.clear();
     }
-    if(!modelUV.empty())
+    if(!data.UV.empty())
     {
-        modelUV.clear();
+        data.UV.clear();
     }
-    if(!modelIndexVertex.empty())
+    if(!data.IndexVertex.empty())
     {
-        modelIndexVertex.clear();
+        data.IndexVertex.clear();
     }
-    if(!modelIndexNormal.empty())
+    if(!data.IndexNormal.empty())
     {
-        modelIndexNormal.clear();
+        data.IndexNormal.clear();
     }
-    if(!modelIndexUV.empty())
+    if(!data.IndexUV.empty())
     {
-        modelIndexUV.clear();
+        data.IndexUV.clear();
     }
     
 }
+
+void Geometry::SetData(std::vector <float> Vertex, std::vector <float>  Normal, std::vector <float>  UV, std::vector <uint16_t>  IndexVertex, std::vector <uint16_t> IndexNormal, std::vector <uint16_t> IndexUV)
+{
+    data.Vertex = Vertex;
+    data.Normal = Normal;
+    data.UV = UV;
+    data.IndexVertex = IndexVertex;
+    data.IndexNormal = IndexNormal;
+    data.IndexUV = IndexUV;
+    SetBuffer();
+    
+}
+ 
+void Geometry::SetBuffer()
+{
+    if (buffer.Vertex)
+    {
+           buffer.Vertex->release();
+           buffer.Vertex = nullptr;
+    }
+    if (buffer.Normal)
+    {
+           buffer.Normal->release();
+           buffer.Normal = nullptr;
+    }
+    if(buffer.UV)
+    {
+        buffer.Normal->release();
+        buffer.Normal = nullptr;
+    }
+    
+    if (buffer.IndexVertex)
+    {
+           buffer.IndexVertex->release();
+           buffer.IndexVertex = nullptr;
+    }
+    if (buffer.IndexNormal)
+    {
+           buffer.IndexNormal->release();
+           buffer.IndexNormal = nullptr;
+    }
+    if(buffer.IndexUV)
+    {
+        buffer.IndexUV->release();
+        buffer.IndexUV = nullptr;
+    }
+    
+    buffer.Vertex = device->newBuffer(data.Vertex.data(),data.Vertex.size() * sizeof(float), MTL::ResourceStorageModeShared);
+    
+    buffer.UV = device->newBuffer(data.UV.data(),data.UV.size() * sizeof(float), MTL::ResourceStorageModeShared);
+    if(!data.Normal.empty())
+    {
+        buffer.Normal = device->newBuffer(data.Normal.data(),data.Normal.size() * sizeof(float), MTL::ResourceStorageModeShared);
+        buffer.IndexNormal = device->newBuffer(data.IndexNormal.data(),data.IndexNormal.size() * sizeof(float), MTL::ResourceStorageModeShared);
+    }
+    else
+    {
+        CreateNormal();
+    }
+    
+    buffer.IndexVertex = device->newBuffer(data.IndexVertex.data(),data.IndexVertex.size() * sizeof(float), MTL::ResourceStorageModeShared);
+    
+    buffer.IndexUV = device->newBuffer(data.IndexUV.data(),data.IndexUV.size() * sizeof(float), MTL::ResourceStorageModeShared);
+}
+
 MTL::Buffer* Geometry::CreateTriangleBuffer()
 {
     
@@ -113,228 +179,90 @@ MTL::Buffer* Geometry::CreateCubeBuffer()
     return device->newBuffer(cubeVertices, sizeof(cubeVertices), MTL::ResourceStorageModeShared);
 }
 
-
-MTL::Buffer* Geometry::GetModelBufferVertex()
-{
-    return modelBufferVertex;
-}
-
-MTL::Buffer* Geometry::GetModelBufferNormal()
-{
-    return modelBufferNormal;
-}
-MTL::Buffer* Geometry::GetModelBufferUV()
-{
-    return modelBufferUV;
-}
-MTL::Buffer* Geometry::GetModelBufferIndexVertex()
-{
-    return modelBufferIndexVertex;
-}
-
-MTL::Buffer* Geometry::GetModelBufferIndexNormal()
-{
-    return modelBufferIndexNormal;
-}
-MTL::Buffer* Geometry::GetModelBufferIndexUV()
-{
-    return modelBufferIndexUV;
-}
-
-void Geometry::SetModelVertex(std::vector <float> Vertex)
-{
-    if (modelBufferVertex)
-       {
-           modelBufferVertex->release();
-           modelBufferVertex = nullptr;
-       }
-    
-    modelVertex = Vertex;
-    modelBufferVertex = device->newBuffer(modelVertex.data(),modelVertex.size() * sizeof(float), MTL::ResourceStorageModeShared);
-
-}
-void Geometry::SetModelNormal(std::vector<float> Normal)
-{
-    if(modelBufferNormal)
-    {
-        modelBufferNormal->release();
-        modelBufferNormal= nullptr;
-    }
-    
-    modelNormal = Normal;
-    if(Normal.empty())
-    {
-        CreateNormal();
-    }
-    
-    modelBufferNormal = device->newBuffer(modelNormal.data(), modelNormal.size() * sizeof(float), MTL::ResourceStorageModeShared);
-}
-void Geometry::SetModelUV(std::vector<float> UV)
-{
-    if(modelBufferUV)
-    {
-        modelBufferUV->release();
-        modelBufferUV=nullptr;
-    }
-    modelUV = UV;
-    modelBufferUV = device->newBuffer(modelUV.data(), modelUV.size() * sizeof(float), MTL::ResourceStorageModeShared);
-}
-void Geometry::SetModelIndexVertex(std::vector <uint16_t> Index)
-{
-    if(modelBufferIndexVertex)
-    {
-        modelBufferIndexVertex->release();
-        modelBufferIndexVertex=nullptr;
-    }
-    modelIndexVertex = Index;
-    modelBufferIndexVertex = device->newBuffer(modelIndexVertex.data(), modelIndexVertex.size() * sizeof(uint16_t), MTL::ResourceStorageModeShared);
-}
-void Geometry::SetModelIndexNormal(std::vector <uint16_t> Index)
-{
-    if(modelBufferIndexNormal)
-    {
-        modelBufferIndexNormal->release();
-        modelBufferIndexNormal=nullptr;
-    }
-    modelIndexNormal = Index;
-    if(Index.empty())
-    {
-        CreateNormal();
-    }
-    modelBufferIndexNormal = device->newBuffer(modelIndexNormal.data(), modelIndexNormal.size() * sizeof(uint16_t), MTL::ResourceStorageModeShared);
-}
-
-void Geometry::SetModelIndexUV(std::vector <uint16_t> Index)
-{
-    if(modelBufferIndexUV)
-    {
-        modelBufferIndexUV->release();
-        modelBufferIndexUV=nullptr;
-    }
-    modelIndexUV = Index;
-    modelBufferIndexUV = device->newBuffer(modelIndexUV.data(), modelIndexUV.size() * sizeof(uint16_t), MTL::ResourceStorageModeShared);
-}
-std::vector<float> Geometry::GetModelVertex()
-{
-    return modelVertex;
-}
-
-std::vector<float> Geometry::GetModelNormal()
-{
-    if(modelNormal.empty())
-    {
-        CreateNormal();
-    }
-    return modelNormal;
-}
-
-std::vector<float> Geometry::GetModelUV()
-{
-
-    return modelUV;
-}
-
-std::vector<uint16_t> Geometry::GetModelIndexVertex()
-{
-    if(modelNormal.empty())
-    {
-        CreateNormal();
-    }
-    return modelIndexVertex;
-}
-
-std::vector<uint16_t> Geometry::GetModelIndexNormal()
-{
-    return modelIndexNormal;
-}
-std::vector<uint16_t> Geometry::GetModelIndexUV()
-{
-    return modelIndexUV;
-}
-
 void Geometry::CreateNormal()
 {
-    if(!modelNormal.empty())
+    if(!data.Normal.empty())
     {
-        modelNormal.clear();
+        data.Normal.clear();
     }
-    if(!modelIndexNormal.empty())
+    if(!data.IndexNormal.empty())
     {
-        modelIndexNormal.clear();
+        data.IndexNormal.clear();
     }
     std::vector <simd::float3> positionVertex;
-    for (int i = 1; i != modelVertex.size() + 1; i++)
+    for (int i = 1; i != data.Vertex.size() + 1; i++)
     {
         if(i % 3 == 0)
         {
             
             simd::float3 position =
             {
-                modelVertex[i-3], modelVertex[i-2], modelVertex[i-1]
+                data.Vertex[i-3], data.Vertex[i-2], data.Vertex[i-1]
             };
             
             positionVertex.push_back(position);
         }
     }
-    for(int i = 1; i != modelIndexVertex.size(); i++)
+    for(int i = 1; i != data.IndexVertex.size(); i++)
     {
         if(i % 3 == 0)
         {
-            simd::float3 A = positionVertex[modelIndexVertex[i-3]];
-            simd::float3 B = positionVertex[modelIndexVertex[i-2]];
-            simd::float3 C = positionVertex[modelIndexVertex[i-1]];
+            simd::float3 A = positionVertex[data.IndexVertex[i-3]];
+            simd::float3 B = positionVertex[data.IndexVertex[i-2]];
+            simd::float3 C = positionVertex[data.IndexVertex[i-1]];
             
             simd::float3 AB = B - A;
             simd::float3 AC = C - A;
             
             simd::float3 N = simd_normalize(simd::cross(AB, AC));
+       
             
-            modelNormal.push_back(N.x);
-            modelNormal.push_back(N.y);
-            modelNormal.push_back(N.z);
-            
-            modelIndexNormal.push_back((i-1)/3);
-            modelIndexNormal.push_back((i-1)/3);
-            modelIndexNormal.push_back((i-1)/3);
+            data.Normal.push_back(N.x);
+            data.Normal.push_back(N.y);
+            data.Normal.push_back(N.z);
+                        
+            data.IndexNormal.push_back((i-1)/3);
+            data.IndexNormal.push_back((i-1)/3);
+            data.IndexNormal.push_back((i-1)/3);
         }
     }
-    modelBufferNormal = device->newBuffer(modelNormal.data(), modelNormal.size() * sizeof(float), MTL::ResourceStorageModeShared);
-    modelBufferIndexNormal = device->newBuffer(modelIndexNormal.data(), modelIndexNormal.size() * sizeof(uint16_t), MTL::ResourceStorageModeShared);
+    buffer.Normal = device->newBuffer(data.Normal.data(), data.Normal.size() * sizeof(float), MTL::ResourceStorageModeShared);
+    buffer.IndexNormal = device->newBuffer(data.IndexNormal.data(), data.IndexNormal.size() * sizeof(uint16_t), MTL::ResourceStorageModeShared);
 }
 
 void Geometry::ClearAll()
 {
     
-    modelVertex.clear();
-    modelNormal.clear();
-    modelUV.clear();
-    modelIndexVertex.clear();
-    modelIndexNormal.clear();
-    modelIndexUV.clear();
+    data.Vertex.clear();
+    data.Normal.clear();
+    data.UV.clear();
+    data.IndexVertex.clear();
+    data.IndexNormal.clear();
+    data.IndexUV.clear();
     
-    if(!(modelBufferVertex == nullptr))
+    if(!(buffer.Vertex == nullptr))
     {
-        modelBufferVertex->release();
+        buffer.Vertex->release();
     }
-    if(!(modelBufferNormal == nullptr))
+    if(!(buffer.Normal == nullptr))
     {
-        modelBufferNormal->release();
+        buffer.Normal->release();
     }
-    if(!(modelBufferUV == nullptr))
+    if(!(buffer.UV == nullptr))
     {
-        modelBufferUV->release();
+        buffer.UV->release();
     }
-    if(!(modelBufferIndexVertex == nullptr))
+    if(!(buffer.IndexVertex == nullptr))
     {
-        modelBufferIndexVertex->release();
+        buffer.IndexVertex->release();
     }
-    if(!(modelBufferIndexNormal == nullptr))
+    if(!(buffer.IndexNormal == nullptr))
     {
-        modelBufferIndexNormal->release();
+        buffer.IndexNormal->release();
     }
-    if(!(modelBufferIndexUV == nullptr))
+    if(!(buffer.IndexUV == nullptr))
     {
-        modelBufferIndexUV->release();
+        buffer.IndexUV->release();
     }
 };
 

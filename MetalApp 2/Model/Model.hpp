@@ -29,13 +29,10 @@ public:
     
 private:
     Geometry geometry;
-    //Texture texture;
     Material material;
     Parser parser;
     Matrix matrix;
-    matrix_float4x4 _modelMatrix = matrix_identity_float4x4;
-    //matrix_float4x4 _viewMatrix = matrix_identity_float4x4;
-    //matrix_float4x4 _projectionMatrix = matrix_identity_float4x4;
+    matrix_float4x4 modelMatrix = matrix_identity_float4x4;
 };
 
 #endif /* Model_hpp */

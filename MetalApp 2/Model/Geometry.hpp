@@ -18,6 +18,24 @@ struct Vertex
     simd::float3 position;
     simd::float4 color;
 };
+struct Data
+{
+    std::vector <float> Vertex;
+    std::vector <float> Normal;
+    std::vector <float> UV;
+    std::vector <uint16_t> IndexVertex;
+    std::vector <uint16_t> IndexNormal;
+    std::vector <uint16_t> IndexUV;
+};
+struct Buffer
+{
+    MTL::Buffer* Vertex = nullptr;
+    MTL::Buffer* Normal = nullptr;
+    MTL::Buffer* UV = nullptr;
+    MTL::Buffer* IndexVertex = nullptr;
+    MTL::Buffer* IndexNormal = nullptr;
+    MTL::Buffer* IndexUV = nullptr;
+};
 
 class Geometry
 {
@@ -30,29 +48,8 @@ public:
     MTL::Buffer* CreateCubeBuffer();
     MTL::Buffer* CreatePlaneBuffer();
     
-    
-    void SetModelVertex(std::vector <float> Vertex);
-    void SetModelNormal(std::vector <float> Normal);
-    void SetModelUV(std::vector <float> UV);
-    void SetModelIndexVertex(std::vector <uint16_t> Index);
-    void SetModelIndexNormal(std::vector <uint16_t> Index);
-    void SetModelIndexUV(std::vector <uint16_t> Index);
-
-    
-    
-    std::vector<float> GetModelVertex();
-    std::vector<float> GetModelNormal();
-    std::vector<float> GetModelUV();
-    std::vector<uint16_t> GetModelIndexVertex();
-    std::vector<uint16_t> GetModelIndexNormal();
-    std::vector<uint16_t> GetModelIndexUV();
-    
-    MTL::Buffer* GetModelBufferVertex();
-    MTL::Buffer* GetModelBufferNormal();
-    MTL::Buffer* GetModelBufferUV();
-    MTL::Buffer* GetModelBufferIndexVertex();
-    MTL::Buffer* GetModelBufferIndexNormal();
-    MTL::Buffer* GetModelBufferIndexUV();
+    void SetData(std::vector <float> Vertex, std::vector <float>  Normal, std::vector <float>  UV, std::vector <uint16_t>  IndexVertex, std::vector <uint16_t> IndexNormal, std::vector <uint16_t> IndexUV);
+    void SetBuffer();
     
     void CreateNormal();
     void ClearAll();
@@ -60,25 +57,11 @@ public:
     void SetTexture(std::string nameTextureModel);
     Texture* GetTexture();
     
+    Data data;
+    Buffer buffer;
 private:
     MTL::Device* device = nullptr;
-    
-    std::vector <float> modelVertex;
-    std::vector <float> modelNormal;
-    std::vector <float> modelUV;
-    std::vector <uint16_t> modelIndexVertex;
-    std::vector <uint16_t> modelIndexNormal;
-    std::vector <uint16_t> modelIndexUV;
-    
-    MTL::Buffer* modelBufferVertex = nullptr;
-    MTL::Buffer* modelBufferNormal = nullptr;
-    MTL::Buffer* modelBufferUV = nullptr;
-    MTL::Buffer* modelBufferIndexVertex = nullptr;
-    MTL::Buffer* modelBufferIndexNormal = nullptr;
-    MTL::Buffer* modelBufferIndexUV = nullptr;
-    
     Texture* texture = nullptr;
-    
 };
 
 #endif /* Geometry_hpp */
